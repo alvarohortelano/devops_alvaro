@@ -1,0 +1,10 @@
+{
+  "name": "mi-app-docker",
+  "version": "1.0.0",
+  "description": "Proyecto simple para practicar Docker y Azure Pipelines",
+  "main": "devops_alvaro",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {}
+}
