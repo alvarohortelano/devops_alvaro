@@ -8,9 +8,9 @@ pr:
 
 # Define variables for reuse across the pipeline
 variables:
-  imageName: 'docker.io/$(dockerUsername)/my-image'
-  buildTag: '$(Build.BuildId)'
-  latestTag: 'latest'
+  imageName: "docker.io/$(dockerUsername)/my-image"
+  buildTag: "$(Build.BuildId)"
+  latestTag: "latest"
 
 stages:
   - stage: BuildAndPush
@@ -20,8 +20,6 @@ stages:
         displayName: Build and Push
         pool:
           vmImage: ubuntu-latest
-          demands:
-            - docker
         steps:
           - checkout: self
             displayName: Checkout Code
@@ -30,7 +28,7 @@ stages:
             displayName: Docker Login
             inputs:
               command: login
-              containerRegistry: 'my-docker-registry'  # Service connection name
+              containerRegistry: "my-docker-registry" # Service connection name
 
           - task: Docker@2
             displayName: Build Docker Image
@@ -40,7 +38,7 @@ stages:
               tags: |
                 $(buildTag)
                 $(latestTag)
-              dockerfile: './Dockerfile'
+              dockerfile: "./Dockerfile"
               arguments: |
                 --sbom=true
                 --attest type=provenance
