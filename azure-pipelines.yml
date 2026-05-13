@@ -1,47 +1,34 @@
 trigger:
   - main
 
-pr:
-  - main
+pool:
+  vmImage: ubuntu-latest
 
 variables:
-  imageName: "$(dockerUsername)/my-image"
-  latestTag: "latest"
-  buildTag: "$(Build.BuildId)"
+  dockerRepository: "alvarohortelano/my-image"
 
-stages:
-  - stage: BuildAndPush
-    displayName: Build and Push Docker Image
+steps:
+  - checkout: self
 
-    jobs:
-      - job: DockerJob
-        displayName: Build and Push
+  # LOGIN
+  - task: Docker@2
+    displayName: Docker Login
+    inputs:
+      command: login
+      containerRegistry: "my-docker-registry"
 
-        pool:
-          vmImage: ubuntu-latest
+  # BUILD
+  - script: |
+      docker build -t $(dockerRepository):latest .
+    displayName: Build Docker Image
 
-        steps:
-          # 1. Obtener código
-          - checkout: self
-            displayName: Checkout Code
+  # PUSH
+  - script: |
+      docker push $(dockerRepository):latest
+    displayName: Push Docker Image
 
-          # 2. Build + Push (TODO EN UNO → evita errores de login/push)
-          - task: Docker@2
-            displayName: Build and Push Image
-            inputs:
-              command: buildAndPush
-              containerRegistry: "my-docker-registry"
-              dockerfile: Dockerfile
-              tags: |
-                $(latestTag)
-                $(buildTag)
-
-          # 3. Debug final para confirmar ejecución
-          - script: |
-              echo "=============================="
-              echo "PIPELINE COMPLETADO"
-              echo "Imagen: $(imageName)"
-              echo "Tag latest + $(buildTag)"
-              echo "=============================="
-              docker images || true
-            displayName: Debug Final
+  # DEBUG
+  - script: |
+      echo "IMAGEN GENERADA:"
+      docker images
+    displayName: Debug Docker
