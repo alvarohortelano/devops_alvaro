@@ -1,10 +1,66 @@
 trigger:
   - main
 
-pool:
-  vmImage: ubuntu-latest
+pr:
+  - main
 
-steps:
-  - script: |
-      echo "INICIO PIPELINE"
-      echo "Agente OK"
+variables:
+  imageName: "my-image"
+  tagLatest: "latest"
+  tagBuild: "$(Build.BuildId)"
+
+stages:
+  - stage: BuildAndPush
+    displayName: Build and Push Docker Image
+
+    jobs:
+      - job: DockerJob
+        displayName: Docker Build & Push
+
+        pool:
+          vmImage: ubuntu-latest
+
+        steps:
+          # 1. Checkout código
+          - checkout: self
+            displayName: Checkout repository
+
+          # 2. Login en registry (Docker Hub o ACR)
+          - task: Docker@2
+            displayName: Docker Login
+            inputs:
+              command: login
+              containerRegistry: "my-docker-registry" # 🔴 tu Service Connection
+
+          # 3. Build de la imagen
+          - task: Docker@2
+            displayName: Build Docker Image
+            inputs:
+              command: build
+              repository: $(dockerUsername)/$(imageName)
+              dockerfile: Dockerfile
+              tags: |
+                $(tagLatest)
+                $(tagBuild)
+
+          # 4. Push solo en main
+          - task: Docker@2
+            displayName: Push Docker Image
+            condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+            inputs:
+              command: push
+              repository: $(dockerUsername)/$(imageName)
+              tags: |
+                $(tagLatest)
+                $(tagBuild)
+
+          # 5. Debug final (muy importante)
+          - script: |
+              echo "=============================="
+              echo "PIPELINE FINALIZADO CORRECTAMENTE"
+              echo "Build ID: $(Build.BuildId)"
+              echo "Imagen: $(dockerUsername)/$(imageName)"
+              echo "=============================="
+              docker version || true
+              docker images || true
+            displayName: Debug final
