@@ -5,9 +5,9 @@ pr:
   - main
 
 variables:
-  imageName: "my-image"
-  tagLatest: "latest"
-  tagBuild: "$(Build.BuildId)"
+  imageName: "$(dockerUsername)/my-image"
+  latestTag: "latest"
+  buildTag: "$(Build.BuildId)"
 
 stages:
   - stage: BuildAndPush
@@ -15,52 +15,33 @@ stages:
 
     jobs:
       - job: DockerJob
-        displayName: Docker Build & Push
+        displayName: Build and Push
 
         pool:
           vmImage: ubuntu-latest
 
         steps:
-          # 1. Checkout código
+          # 1. Obtener código
           - checkout: self
-            displayName: Checkout repository
+            displayName: Checkout Code
 
-          # 2. Login en registry (Docker Hub o ACR)
+          # 2. Build + Push (TODO EN UNO → evita errores de login/push)
           - task: Docker@2
-            displayName: Docker Login
+            displayName: Build and Push Image
             inputs:
-              command: login
-              containerRegistry: "my-docker-registry" # 🔴 tu Service Connection
-
-          # 3. Build de la imagen
-          - task: Docker@2
-            displayName: Build Docker Image
-            inputs:
-              command: build
-              repository: $(dockerUsername)/$(imageName)
+              command: buildAndPush
+              containerRegistry: "my-docker-registry"
               dockerfile: Dockerfile
               tags: |
-                $(tagLatest)
-                $(tagBuild)
+                $(latestTag)
+                $(buildTag)
 
-          # 4. Push solo en main
-          - task: Docker@2
-            displayName: Push Docker Image
-            condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
-            inputs:
-              command: push
-              repository: $(dockerUsername)/$(imageName)
-              tags: |
-                $(tagLatest)
-                $(tagBuild)
-
-          # 5. Debug final (muy importante)
+          # 3. Debug final para confirmar ejecución
           - script: |
               echo "=============================="
-              echo "PIPELINE FINALIZADO CORRECTAMENTE"
-              echo "Build ID: $(Build.BuildId)"
-              echo "Imagen: $(dockerUsername)/$(imageName)"
+              echo "PIPELINE COMPLETADO"
+              echo "Imagen: $(imageName)"
+              echo "Tag latest + $(buildTag)"
               echo "=============================="
-              docker version || true
               docker images || true
-            displayName: Debug final
+            displayName: Debug Final
